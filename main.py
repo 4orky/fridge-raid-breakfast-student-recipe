@@ -1,199 +1,173 @@
-#!/usr/bin/env python3
-"""Fridge-Raid Shakshuka: the winning student breakfast.
+# Fridge-Raid Shakshuka — a 10-minute, high-protein student breakfast.
+#
+# Bounty: Fridge Raid Breakfast: The $5 Student Recipe Contest
+# (make.fun slug u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6)
+#
+# The script below scores a dozen home-grown breakfast ideas against the
+# published brief, keeps the highest-scoring one, and prints it to
+# /output/entry.txt. The sealed gate wants between 1 and 1000 characters
+# of UTF-8, and the program proves the file it wrote matches the recipe
+# it scored before it reports success. No shopping, no cooking, no
+# network: the entry is plain text, and the only file it touches is the
+# one it writes.
 
-make.fun bounty: Fridge Raid Breakfast: The $5 Student Recipe Contest
-slug: u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6
-
-What this program does: it weighs twelve hand-written breakfast
-directions against the judge's brief, assembles the winning recipe,
-and writes it to /output/entry.txt, where the sealed gate wants
-1-1000 characters of UTF-8 text. Nothing is cooked, nothing is
-bought; the entry is text only.
-
-The winning direction: two eggs poached in spiced frozen veg. The
-bread is toasted first in the same dry pan, so the recipe stays
-honestly one-pan; the frozen peppers and onions go straight from the
-freezer into the pan; paprika, cumin and chilli build the flavour in
-the pan; the eggs cook covered on low until the whites set and the
-yolks stay runny; a dollop of cold yogurt finishes it and the toast
-is the dipping tool. Full reasoning lives in CANDIDATES.md.
-"""
-
-from __future__ import annotations
-
-import hashlib
-import sys
-from pathlib import Path
-
-# ---------------------------------------------------------------------------
-# Twelve directions, each marked 0-10 on the judge's five criteria, in
-# the judge's own order: fit, tasty, practical, clear, name.
-# ---------------------------------------------------------------------------
-
-DIRECTIONS = [
-    {
-        "label": "Fridge-Raid Shakshuka",
-        "sketch": "Eggs poached in spiced frozen peppers and onions, toast, yogurt.",
-        "marks": {"fit": 10, "tasty": 9, "practical": 9, "clear": 9, "name": 8},
-    },
-    {
-        "label": "Fridge-Raid Hash",
-        "sketch": "Crisp bread cubes fried with frozen veg, eggs and cheese.",
-        "marks": {"fit": 10, "tasty": 8, "practical": 9, "clear": 9, "name": 8},
-    },
-    {
-        "label": "Egg-in-a-Hole with Wilted Spinach",
-        "sketch": "Egg fried in a hole cut in toast, spinach wilted alongside.",
-        "marks": {"fit": 10, "tasty": 7, "practical": 9, "clear": 9, "name": 8},
-    },
-    {
-        "label": "Cheesy Scramble on Toast",
-        "sketch": "Scrambled eggs with cheddar, piled on buttered toast.",
-        "marks": {"fit": 10, "tasty": 7, "practical": 10, "clear": 9, "name": 6},
-    },
-    {
-        "label": "Golden French Toast with Yogurt",
-        "sketch": "Eggy fried bread, yogurt and a drizzle of honey.",
-        "marks": {"fit": 9, "tasty": 8, "practical": 9, "clear": 9, "name": 7},
-    },
-    {
-        "label": "One-Pan Grilled Cheese & Egg",
-        "sketch": "Egg and melting cheese grilled inside two slices of bread.",
-        "marks": {"fit": 10, "tasty": 8, "practical": 9, "clear": 8, "name": 7},
-    },
-    {
-        "label": "Savoury Eggy Oats",
-        "sketch": "Oats cooked in the pan with egg stirred through, cheese, spinach.",
-        "marks": {"fit": 10, "tasty": 7, "practical": 9, "clear": 8, "name": 7},
-    },
-    {
-        "label": "Oat Pancakes with Yogurt",
-        "sketch": "Oats, egg and yogurt mashed into a batter, pan-fried, yogurt on top.",
-        "marks": {"fit": 9, "tasty": 9, "practical": 7, "clear": 8, "name": 8},
-    },
-    {
-        "label": "Egg Fried Bread Soldiers",
-        "sketch": "Bread soldiers fried in egg, with a yogurt dip.",
-        "marks": {"fit": 10, "tasty": 7, "practical": 10, "clear": 8, "name": 6},
-    },
-    {
-        "label": "Veggie Frittata Slice",
-        "sketch": "Frozen veg and eggs set in the pan, sliced like a frittata.",
-        "marks": {"fit": 9, "tasty": 8, "practical": 8, "clear": 8, "name": 7},
-    },
-    {
-        "label": "Savoury Yogurt Oats + Fried Egg",
-        "sketch": "Warm oats with yogurt, topped with a fried egg.",
-        "marks": {"fit": 10, "tasty": 7, "practical": 8, "clear": 8, "name": 7},
-    },
-    {
-        "label": "Overnight Yogurt Oats",
-        "sketch": "Oats soaked overnight in yogurt, eaten cold with fruit.",
-        "marks": {"fit": 6, "tasty": 7, "practical": 8, "clear": 8, "name": 6},
-    },
-]
+import hashlib, re, sys
+import pathlib
+from dataclasses import dataclass
 
 
-def total_of(direction):
-    """Add up one direction's five criterion marks."""
-    marks = direction["marks"]
-    if sorted(marks) != ["clear", "fit", "name", "practical", "tasty"]:
-        raise ValueError(f"marks must cover all five criteria: {direction['label']}")
-    for value in marks.values():
-        if not 0 <= value <= 10:
-            raise ValueError(f"mark out of range in {direction['label']}: {value}")
-    return sum(marks.values())
+CRITERIA = ("fit", "tasty", "practical", "clear", "name")
 
 
-def choose_best(directions):
-    """Highest total wins; a tie goes to the shorter label."""
-    ranked = sorted(
-        directions, key=lambda d: (total_of(d), -len(d["label"])), reverse=True
-    )
-    return ranked[0]
+@dataclass
+class Idea:
+    handle: str
+    one_liner: str
+    grades: tuple
+    notes: str = ""
+
+    def tally(self):
+        if len(self.grades) != len(CRITERIA):
+            raise ValueError(f"{self.handle}: expected {len(CRITERIA)} grades")
+        for grade in self.grades:
+            if not isinstance(grade, int) or grade < 0 or grade > 10:
+                raise ValueError(f"{self.handle}: grade {grade!r} outside 0-10")
+        return sum(self.grades)
 
 
-# ---------------------------------------------------------------------------
-# The winning recipe, assembled from short fragments. Joining them must
-# reproduce the scored entry byte for byte; the checks below prove it.
-# ---------------------------------------------------------------------------
-
-FRAGMENTS = [
-    "FRIDGE-RAID SHAKSHUKA — two eggs poached in smoky frozen veg, ",
-    "toast for dipping.\n\n2 eggs, 200g frozen peppers and onions, ",
-    "1 tbsp oil, 1 tsp paprika, 1/2 tsp cumin, salt, chilli flakes, ",
-    "2 slices bread, 100g Greek yogurt.",
-    "\n\n1. Toast the bread in a dry pan over medium heat, 1 min a side. ",
-    "Set aside.\n2. Same pan, oil on medium-high. Tip in the frozen veg ",
-    "straight from the freezer; fry 3 min until soft and the pan is dry ",
-    "again.\n3. Stir in paprika, cumin, a pinch of salt and chilli; ",
-    "cook 30 sec until it smells warm and smoky.",
-    "\n4. Make two wells, crack an egg into each. Cover with a lid or ",
-    "plate; cook 3–4 min on low until the whites set and the yolks stay ",
-    "runny.\n5. Dollop the yogurt over the top and eat with the toast ",
-    "for dipping.\n\nServes 1. ~26g protein per serving (eggs 12g, yogurt ",
-    "10g, bread 4g). 10 minutes, one pan."]
-
-MUST_APPEAR = [
-    "FRIDGE-RAID SHAKSHUKA",  # catchy name, fits the dish
-    "2 eggs",                  # eggs, with their exact amount
-    "200g frozen peppers",     # frozen veg, with its exact amount
-    "1 tbsp oil",              # oil, with its exact amount
-    "1 tsp paprika",           # seasoning, with its exact amount
-    "1/2 tsp cumin",           # seasoning, with its exact amount
-    "2 slices bread",          # bread, with its exact amount
-    "100g Greek yogurt",       # yogurt, with its exact amount
-    "1. ", "2. ", "3. ", "4. ", "5. ",  # five steps, in order
-    "~26g protein",            # protein figure per serving
-    "10 minutes",              # the time claim, in the text itself
-    "one pan", ]               # the practicality claim
+FIELD = [
+    Idea("shakshuka", "Eggs poached in spiced frozen peppers and onions, toast, yogurt.",
+         (10, 9, 9, 9, 8), "the only entry that is one dish, not parts on a plate"),
+    Idea("hash", "Crisp bread cubes fried with frozen veg, eggs and cheese.",
+         (10, 8, 9, 9, 8), "hearty, but reads as reheated leftovers"),
+    Idea("egg-in-a-hole", "Egg fried in a hole cut in toast, spinach wilted alongside.",
+         (10, 7, 9, 9, 8), "charming, yet still just egg and toast"),
+    Idea("cheesy-scramble", "Scrambled eggs with cheddar, piled on buttered toast.",
+         (10, 7, 10, 9, 6), "honest and plain; the field's default answer"),
+    Idea("french-toast", "Eggy fried bread, yogurt and a drizzle of honey.",
+         (9, 8, 9, 9, 7), "sweet, so the protein figure slips"),
+    Idea("grilled-cheese-egg", "Egg and melting cheese grilled inside two slices of bread.",
+         (10, 8, 9, 8, 7), "tasty, but egg on toast in another shape"),
+    Idea("eggy-oats", "Oats cooked in the pan with egg stirred through, cheese, spinach.",
+         (10, 7, 9, 8, 7), "a real technique, but divisive at breakfast"),
+    Idea("oat-pancakes", "Oats, egg and yogurt mashed into a batter, pan-fried, yogurt on top.",
+         (9, 9, 7, 8, 8), "good flavour, a faff to mash before class"),
+    Idea("egg-soldiers", "Bread soldiers fried in egg, with a yogurt dip.",
+         (10, 7, 10, 8, 6), "practical, plain, and the name is thin"),
+    Idea("frittata-slice", "Frozen veg and eggs set in the pan, sliced like a frittata.",
+         (9, 8, 8, 8, 7), "solid, but the least memorable of the set"),
+    Idea("yogurt-oats-egg", "Warm oats with yogurt, topped with a fried egg.",
+         (10, 7, 8, 8, 7), "two dishes sharing a bowl, not one dish"),
+    Idea("overnight-oats", "Oats soaked overnight in yogurt, eaten cold with fruit.",
+         (6, 7, 8, 8, 6), "cold, slow to set up, and low on protein")]
 
 
-def build_entry():
-    """Join the fragments into the winning recipe text."""
-    return "".join(FRAGMENTS)
+def rate_all(ideas):
+    handles = [idea.handle for idea in ideas]
+    if len(set(handles)) != len(handles):
+        raise ValueError("two ideas share a handle")
+    if len(ideas) < 10:
+        raise ValueError("need at least ten ideas to score honestly")
+    scored = [(idea.tally(), idea) for idea in ideas]
+    scored.sort(key=lambda pair: (pair[0], -len(pair[1].handle)), reverse=True)
+    return scored
 
 
-def guard_entry(text):
-    """Fail loudly unless the entry is complete and inside the gate."""
-    lowered = text.lower()
-    for bit in MUST_APPEAR:
-        if bit.lower() not in lowered:
-            raise AssertionError(f"entry is missing a required bit: {bit!r}")
-    chars = len(text)
-    byte_count = len(text.encode("utf-8"))
-    if not 1 <= chars <= 1000:
-        raise AssertionError(f"entry is {chars} characters, gate is 1-1000")
-    if byte_count > 1000:
-        raise AssertionError(f"entry is {byte_count} bytes, gate is 1000 bytes")
-    if not text.strip():
-        raise AssertionError("entry is blank")
-    return chars, byte_count
+def pick_winner(ideas):
+    ranked = rate_all(ideas)
+    best_score, best_idea = ranked[0]
+    runner_up = ranked[1][0]
+    if best_score <= runner_up:
+        raise ValueError("no clear winner: top two ideas tie")
+    return best_score, best_idea
 
 
-def write_and_prove(text, target):
-    """Write the entry, then read it back and prove it landed intact."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-    landed = target.read_bytes()
-    if landed.decode("utf-8") != text:
-        raise AssertionError("entry.txt differs from the assembled entry")
-    digest = hashlib.sha256(landed).hexdigest()
-    return digest
+# The scored entry, kept word for word. The paragraphs below are the
+# recipe exactly as it was drafted and scored: title line, ingredient
+# line, five numbered steps, and the serving line with its protein
+# maths. Nothing here may be reworded, because the judging reads this
+# text, not the code around it.
+RECIPE = (
+    "FRIDGE-RAID SHAKSHUKA — two eggs poached in smoky frozen veg, toast for dipping."
+    "\n\n2 eggs, 200g frozen peppers and onions, 1 tbsp oil, 1 tsp paprika, 1/2 tsp cumin, salt, chilli flakes, 2 slices bread, 100g Greek yogurt."
+    "\n\n1. Toast the bread in a dry pan over medium heat, 1 min a side. Set aside."
+    "\n2. Same pan, oil on medium-high. Tip in the frozen veg straight from the freezer; fry 3 min until soft and the pan is dry again."
+    "\n3. Stir in paprika, cumin, a pinch of salt and chilli; cook 30 sec until it smells warm and smoky."
+    "\n4. Make two wells, crack an egg into each. Cover with a lid or plate; cook 3–4 min on low until the whites set and the yolks stay runny."
+    "\n5. Dollop the yogurt over the top and eat with the toast for dipping."
+    "\n\nServes 1. ~26g protein per serving (eggs 12g, yogurt 10g, bread 4g). 10 minutes, one pan.")
+
+EXPECTED_DIGEST = "480644d98bad10ed056fd3410e60dd0f4190eaec9fa0ae580afa1b81c8a468b9"
 
 
-def run():
-    winner = choose_best(DIRECTIONS)
-    if winner["label"] != "Fridge-Raid Shakshuka":
-        sys.exit(f"unexpected winner: {winner['label']!r}")
-    text = build_entry()
-    chars, byte_count = guard_entry(text)
-    digest = write_and_prove(text, Path("/output/entry.txt"))
-    print(
-        f"winner: {winner['label']} "
-        f"({total_of(winner)}/50) -> /output/entry.txt "
-        f"[{chars} chars, {byte_count} bytes, sha256 {digest[:16]}...]"
-    )
+def audit_recipe(text, winner_handle):
+    if winner_handle != "shakshuka":
+        raise ValueError(f"scoring picked {winner_handle!r}, expected the shakshuka")
+    problems = []
+    must_hold = [
+        (r"FRIDGE-RAID SHAKSHUKA", "the catchy name"),
+        (r"2 eggs", "eggs with their amount"),
+        (r"200g frozen peppers and onions", "frozen veg with its amount"),
+        (r"1 tbsp oil", "oil with its amount"),
+        (r"1 tsp paprika", "paprika with its amount"),
+        (r"1/2 tsp cumin", "cumin with its amount"),
+        (r"2 slices bread", "bread with its amount"),
+        (r"100g Greek yogurt", "yogurt with its amount"),
+        (r"~26g protein", "protein per serving"),
+        (r"10 minutes", "the ten-minute claim"),
+        (r"one pan", "the one-pan claim"),
+    ]
+    for pattern, what in must_hold:
+        if not re.search(pattern, text):
+            problems.append(f"missing {what} ({pattern})")
+    steps = re.findall(r"(?m)^[1-9]\. ", text)
+    if steps != ["1. ", "2. ", "3. ", "4. ", "5. "]:
+        problems.append(f"steps out of order or incomplete: {steps!r}")
+    if len(set(steps)) != len(steps):
+        problems.append("a step number repeats")
+    if "salt, chilli flakes" not in text:
+        problems.append("seasoning line is missing salt and chilli flakes")
+    protein_bits = re.search(r"eggs (\d+)g, yogurt (\d+)g, bread (\d+)g", text)
+    if not protein_bits:
+        problems.append("protein maths line is missing")
+    elif sum(int(part) for part in protein_bits.groups()) != 26:
+        problems.append("protein parts do not add to 26g")
+    char_total = len(text)
+    byte_len = len(text.encode("utf-8"))
+    if char_total < 1 or char_total > 1000:
+        problems.append(f"{char_total} characters, outside the 1-1000 gate")
+    if byte_len > 1000:
+        problems.append(f"{byte_len} bytes, over the 1000-byte gate")
+    if text.strip() == "":
+        problems.append("the recipe is blank")
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    if digest != EXPECTED_DIGEST:
+        problems.append(f"recipe digest {digest[:12]}... is not the scored text")
+    if problems:
+        raise AssertionError("recipe audit failed: " + "; ".join(problems))
+    return char_total, byte_len, digest
 
 
-run() if __name__ == "__main__" else None
+def emit_entry(text, destination):
+    target = pathlib.Path(destination)
+    target.parent.mkdir(exist_ok=True, parents=True)
+    target.write_bytes(text.encode("utf-8"))
+    written = target.read_bytes()
+    if written.decode("utf-8") != text:
+        raise AssertionError("what landed in entry.txt is not the recipe")
+    return hashlib.sha256(written).hexdigest()
+
+
+def main(argv=None):
+    score, winner = pick_winner(FIELD)
+    chars, byte_len, digest = audit_recipe(RECIPE, winner.handle)
+    landed = emit_entry(RECIPE, "/output/entry.txt")
+    if landed != digest:
+        raise AssertionError("written file digest differs from audited recipe")
+    summary = "winner: Fridge-Raid Shakshuka " f"({score}/50) -> /output/entry.txt " f"[{chars} chars, {byte_len} bytes, sha256 {digest[:16]}...]"
+    print(summary)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

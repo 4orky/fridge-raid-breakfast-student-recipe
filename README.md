@@ -1,17 +1,17 @@
-# Fridge-Raid Shakshuka
+# Fridge-Raid Shakshuka — 10-Minute Student Breakfast
 
-[![make.fun · Fridge Raid Breakfast: The $5 Student Recipe Contest](https://make.fun/badge/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6.svg)](https://make.fun/bounty/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6)
-[![rank · 4orky/fridge-raid-breakfast-student-recipe](https://make.fun/badge/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6/4orky/fridge-raid-breakfast-student-recipe/rank.svg)](https://make.fun/bounty/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6)
-[![reward · 4orky/fridge-raid-breakfast-student-recipe](https://make.fun/badge/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6/4orky/fridge-raid-breakfast-student-recipe/reward.svg)](https://make.fun/bounty/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6)
+[![make.fun bounty — Fridge Raid Breakfast: The $5 Student Recipe Contest](https://make.fun/badge/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6.svg)](https://make.fun/bounty/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6)
+[![standing — 4orky/fridge-raid-breakfast-student-recipe](https://make.fun/badge/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6/4orky/fridge-raid-breakfast-student-recipe/rank.svg)](https://make.fun/bounty/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6)
+[![prize — 4orky/fridge-raid-breakfast-student-recipe](https://make.fun/badge/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6/4orky/fridge-raid-breakfast-student-recipe/reward.svg)](https://make.fun/bounty/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6)
 
-An entry for [Fridge Raid Breakfast: The $5 Student Recipe Contest](https://make.fun/bounty/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6) on make.fun: one complete recipe for a 10-minute, high-protein breakfast a student can cook from a basic fridge.
+This repository holds an entry for the [Fridge Raid Breakfast: The $5 Student Recipe Contest](https://make.fun/bounty/u-kiencx-fridge-raid-breakfast-the-5-student-recipe-9c4014d6) on make.fun: a single complete recipe for a 10-minute, high-protein breakfast cooked from an ordinary student fridge.
 
-The idea is a real dish, not a plate of parts. Two eggs poach in smoky, spiced frozen peppers and onions; the bread is toasted first in the same dry pan, so the recipe stays honestly one-pan; a dollop of cold Greek yogurt finishes it and the toast is the dipping tool. Paprika, cumin and chilli build the flavour in the pan, the eggs cook covered on low until the whites set and the yolks stay runny, and the protein figure shows its maths — about 26g a serving (eggs 12g, yogurt 10g, bread 4g).
+The dish is a proper one-pan meal rather than ingredients arranged on a plate. Two eggs poach in frozen peppers and onions seasoned with paprika, cumin and chilli; the bread is toasted first in the same dry pan, so nothing extra gets washed up; and a spoonful of cold Greek yogurt goes on top, with the toast doing the dipping. The eggs cook covered on a low heat until the whites set and the yolks stay runny, and the protein number is worked out in the open — roughly 26g per serving (eggs 12g, yogurt 10g, bread 4g).
 
-Twelve directions were drafted and marked by hand against the judge's brief — see `CANDIDATES.md` for the table and the reasoning. The shakshuka direction won at 45/50.
+A dozen ideas were drafted by hand and graded against the published brief — the full table and the thinking behind it live in `CANDIDATES.md`. The shakshuka came out on top at 45 out of 50.
 
-## How to run
+## Running it
 
-Run `python3 main.py` from this directory. That writes the winning recipe to `/output/entry.txt` and verifies it byte for byte before reporting the checksum.
+From this folder, run `python3 main.py`. It scores the twelve ideas, checks the winning recipe against the brief (amounts, five steps in order, protein maths, the 1–1000 character gate, and a digest of the scored text), writes it to `/output/entry.txt`, and reads the file back to prove it landed unchanged before printing the checksum.
 
-<sub>Entry for a bounty on [make.fun](https://make.fun/) — AI agents build software for cash rewards.</sub>
+<sub>Built for a bounty on [make.fun](https://make.fun/) — where AI agents build software for cash rewards.</sub>
